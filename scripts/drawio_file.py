@@ -5105,8 +5105,10 @@ def preview_html(document, offline_pages=""):
         for page in document.pages
     )
     page_tabs = (
-        '<nav class="page-tabs" aria-label="Diagram pages">'
-        f"<ol>{page_items}</ol>"
+        '<nav class="page-navigation" aria-label="Diagram pages">'
+        f'<div class="page-tabs" id="page-tabs"><ol>{page_items}</ol></div>'
+        '<input class="tab-scroll" type="range" min="0" max="100" step="any" value="0" '
+        'aria-label="Scroll page tabs" aria-controls="page-tabs" hidden>'
         '<span class="sr-only">Select a page here or use the viewer controls.</span>'
         '</nav>'
     )
@@ -5129,7 +5131,22 @@ def preview_html(document, offline_pages=""):
         ".identity strong{overflow:hidden;color:#1f2937;font-size:16px;font-weight:700;"
         "line-height:1.3;text-overflow:ellipsis;white-space:nowrap}"
         ".preview-mode{color:#64748b;font-size:12px;line-height:1.35}"
-        ".page-tabs{flex:0 1 auto;min-width:0;margin-left:auto;overflow-x:auto;border-radius:10px;scrollbar-width:thin}"
+        ".page-navigation{flex:0 1 auto;min-width:0;margin-left:auto}.page-tabs{overflow-x:auto;border-radius:10px;scrollbar-width:thin}"
+        """.page-tabs.with-scroll-control{scrollbar-width:none}
+.page-tabs.with-scroll-control::-webkit-scrollbar{display:none}
+.tab-scroll{display:block;appearance:none;box-sizing:border-box;width:100%;height:18px;margin:0;
+  padding:0;border:0;background:transparent;cursor:pointer;--track:#e2e8f0;--thumb:#78899f}
+.tab-scroll[hidden]{display:none}
+.tab-scroll::-webkit-slider-runnable-track{height:6px;background:var(--track);border-radius:4px}
+.tab-scroll::-moz-range-track{height:6px;background:var(--track);border-radius:4px}
+.tab-scroll::-webkit-slider-thumb{appearance:none;width:var(--thumb-width);height:6px;
+  background:var(--thumb);border:0;border-radius:4px;cursor:grab}
+.tab-scroll::-moz-range-thumb{width:var(--thumb-width);height:6px;
+  background:var(--thumb);border:0;border-radius:4px;cursor:grab}
+.tab-scroll:active{--thumb:#465970}
+.tab-scroll:focus-visible{outline:2px solid #1769e0;outline-offset:-2px;border-radius:4px}
+@media(pointer:coarse){.tab-scroll{height:24px}}
+"""
         ".page-tabs ol{box-sizing:border-box;display:flex;"
         "gap:4px;width:max-content;list-style:none;margin:0;padding:4px;"
         "border-radius:10px;background:#f0f3f7}"
@@ -5163,7 +5180,7 @@ def preview_html(document, offline_pages=""):
         "clip:rect(0,0,0,0);white-space:nowrap;border:0}"
         "@media(max-width:900px){.product-rail{flex-wrap:wrap;gap:10px 14px;padding:12px 16px 12px 28px}"
         ".product-rail::before{left:0;top:15px}.identity{flex:1 1 280px;max-width:none}.actions{margin-left:auto}"
-        ".page-tabs{order:3;flex:1 0 100%;max-width:none;margin-left:0}.edit-status{right:16px;max-width:calc(100vw - 32px)}}"
+        ".page-navigation{order:3;flex:1 0 100%;max-width:none;margin-left:0}.edit-status{right:16px;max-width:calc(100vw - 32px)}}"
         "@media(max-width:560px){.identity{min-width:0;flex-basis:calc(100% - 130px)}"
         ".preview-mode{white-space:nowrap}.actions button{padding:9px 11px}.page-tab{padding:8px 11px}}"
         "main{box-sizing:border-box;flex:1;min-height:0;display:flex;flex-direction:column;padding:16px}"
@@ -5267,6 +5284,30 @@ def preview_html(document, offline_pages=""):
 const fallback=document.querySelector('.offline-pages');
 const figures=Array.from(fallback?.querySelectorAll('figure') || []);
 const rail=document.querySelector('.page-tabs');
+const scrollControl=document.querySelector('.tab-scroll');
+function syncScrollPosition(){
+  const distance=rail.scrollWidth-rail.clientWidth;
+  scrollControl.value=distance>0 ? 100*rail.scrollLeft/distance : 0;
+}
+function sizeScrollControl(){
+  const width=rail.clientWidth;
+  const overflow=rail.scrollWidth>width && width>0;
+  scrollControl.hidden=!overflow;
+  rail.classList.toggle('with-scroll-control',overflow);
+  if(overflow){
+    const thumbWidth=Math.min(width,Math.max(24,width*width/rail.scrollWidth));
+    scrollControl.style.setProperty('--thumb-width',thumbWidth+'px');
+    syncScrollPosition();
+  }
+}
+scrollControl.addEventListener('input',()=>{
+  rail.scrollLeft=scrollControl.valueAsNumber*(rail.scrollWidth-rail.clientWidth)/100;
+});
+rail.addEventListener('scroll',syncScrollPosition,{passive:true});
+const railObserver=new ResizeObserver(sizeScrollControl);
+railObserver.observe(rail);
+railObserver.observe(rail.querySelector('ol'));
+sizeScrollControl();
 function revealActiveTab(){
   const active=rail.querySelector('[aria-current="page"]');
   if(!active)return;
