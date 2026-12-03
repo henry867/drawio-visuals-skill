@@ -2,9 +2,20 @@
 
 [English](README.md) · [Skill 主入口](SKILL.md) · [Apache-2.0](LICENSE)
 
-一个用于绘制可编辑 Draw.io 图的 Agent Skill。它提供选图方法、具象化表达指导、可复用原生构件，以及文件操作、布局检查、连通性检查和官方渲染工作流。
+用 Agent 绘制可编辑的 Draw.io 架构图、流程图和状态机。默认交付每页 PNG 和一份内含原生图档的 HTML 预览。评审时发现流程漏了一步，可以直接打开图，插入节点、接上箭头，继续用同一份图讨论。
+
+[在 Draw.io 中打开两页电商示例](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fhenry867%2Fdrawio-visuals-skill%2Fmain%2Fexamples%2Fecommerce-order.drawio) · [查看可编辑源文件](examples/ecommerce-order.drawio)
 
 ![电商下单与履约流程](docs/images/commerce-checkout.png)
+
+## 拿到图以后，可以做什么？
+
+| 想做什么 | 怎么操作 |
+|---|---|
+| **手动精修** | 在 HTML 预览中点 **Edit a copy**，官方 Draw.io 网页编辑器会打开整份图册。可以移动某个节点、修改文字、重连箭头。保存后会下载一份以 `-edited.drawio` 结尾的副本，既可再次打开，也可交给 Agent 接着改。 |
+| **快捷打印或另存 PDF** | 在 Draw.io 编辑器中按 **Ctrl+P**（Windows）或 **⌘P**（macOS），也可选 **文件 → 打印**。选择全部页面或指定页码、设置缩放，再在系统对话框中选择打印机或另存为 PDF。[Draw.io 打印说明](https://www.drawio.com/docs/manual/export/print-diagram/) |
+| **让同事直达某一页** | 从共享的 HTML 预览中复制标签页链接。例如电商示例的 `#page=order-lifecycle` 会直接打开订单状态机。链接使用原生页面 ID，调整页序后仍指向同一页。 |
+| **断网查看整本图册** | 每页 PNG 都嵌入预览后，发送一份 HTML 即可。断网也能点标签切页，默认整页适配，点图可查看原始尺寸。需要离线编辑时，用 Draw.io Desktop 打开原生图档。 |
 
 ## 核心能力
 

@@ -2,9 +2,20 @@
 
 [中文](README.zh-CN.md) · [Skill instructions](SKILL.md) · [Apache-2.0](LICENSE)
 
-An Agent Skill for creating editable Draw.io diagrams that explain objects, interactions, and transformations. It combines diagram-selection guidance, reusable native components, file operations, and checks against the official Draw.io renderer.
+An Agent Skill for creating architecture diagrams, workflows, and state machines in Draw.io. It delivers a PNG of each page and an HTML preview that carries the native diagram. When a reviewer spots a missing step, they can open the drawing, add the step, and reconnect its arrows by hand.
+
+[Open the two-page checkout example in Draw.io](https://app.diagrams.net/#Uhttps%3A%2F%2Fraw.githubusercontent.com%2Fhenry867%2Fdrawio-visuals-skill%2Fmain%2Fexamples%2Fecommerce-order.drawio) · [Editable source file](examples/ecommerce-order.drawio)
 
 ![E-commerce checkout and fulfillment workflow](docs/images/commerce-checkout.png)
+
+## Working with a generated diagram
+
+| What you want to do | How it works |
+|---|---|
+| **Make a precise edit** | Open the HTML preview and click **Edit a copy**. The official Draw.io web editor opens with all pages loaded. Move a shape, rename a label, or reroute a connector. Saving downloads an `-edited.drawio` file you can reopen or give back to the agent for the next revision. |
+| **Print or save a PDF** | In the Draw.io editor, press **Ctrl+P** (Windows) or **⌘P** (macOS), or choose **File → Print**. Select all pages or a page range, set the fit, then choose a printer or **Save as PDF** in the system dialog. [Draw.io printing guide](https://www.drawio.com/docs/manual/export/print-diagram/) |
+| **Send a reviewer to one page** | Copy a tab link from a shared HTML preview. In the checkout example, `#page=order-lifecycle` opens the state machine. Links use the native page ID, so they still work when the pages are reordered. |
+| **Review offline** | A preview with a PNG embedded for each page travels as one HTML file. Switch tabs without a connection, see each page fitted to the window, and click the image for actual size. To edit offline, open the native file in Draw.io Desktop. |
 
 ## What it does
 
