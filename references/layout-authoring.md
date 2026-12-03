@@ -42,6 +42,8 @@ Before delivery, compare backgrounds, margins/title areas, and corresponding tex
 
 ## Compose space before authoring cells
 
+For dense architecture pages intended for desktop reading, place independent modules or peer stages side by side where their relationships permit it. Keep sequential dependencies ordered. Inspect the rendered content bounds on a wide viewport before adding another vertical tier; widening the page background alone leaves labels at the same scale.
+
 Form a short task-local composition plan before writing coordinates. Do not persist it as Scene IR, a schema, or a reusable template.
 
 1. Choose the reading direction and primary visual spine from the task semantics.

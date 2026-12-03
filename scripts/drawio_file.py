@@ -4612,9 +4612,10 @@ def web_svg_bridge_html(document, page):
         "color:#fff;text-decoration:none;font-weight:700}.download[aria-disabled=true]{"
         "pointer-events:none;opacity:.45}iframe{width:100%;height:100%;border:0;background:#fff}"
         "main{position:relative}.offline-pages{position:absolute;inset:0;z-index:1;overflow:auto;background:#fff}"
-        ".offline-pages figure{margin:12px}.offline-pages img{display:block;max-width:100%;height:auto}"
-        ".offline-pages label{cursor:zoom-in}.offline-pages input:checked+label{cursor:zoom-out}"
-        ".offline-pages input:checked+label img{max-width:none}.offline-pages input:focus-visible+label img{outline:2px solid #1769e0}"
+        ".offline-pages figure{margin:12px;height:calc(100% - 24px);display:grid;grid-template-rows:auto minmax(0,1fr)}"
+        ".offline-pages figure:has(input:checked){height:auto}.offline-pages figure[hidden]{display:none}.offline-pages img{display:block;max-width:100%;max-height:100%;height:auto;margin-inline:auto}"
+        ".offline-pages label{min-width:0;display:flex;align-items:center;cursor:zoom-in}.offline-pages input:checked+label{display:block;cursor:zoom-out}"
+        ".offline-pages input:checked+label img{max-width:none;max-height:none}.offline-pages input:focus-visible+label img{outline:2px solid #1769e0}"
         ".offline-pages~.viewer-notice{display:none}.offline-pages~.diagram-viewer{visibility:hidden}"
         "</style>\n</head>\n<body>\n"
         '<header class="bar"><div class="meta">'
@@ -5040,6 +5041,12 @@ def commit_web_svg_command(args):
     }
 
 
+def preview_page_key(document, page):
+    if page.id and sum(item.id == page.id for item in document.pages) == 1:
+        return f"page={page.id}"
+    return f"index={page.index + 1}"
+
+
 def offline_preview(document, paths):
     if not paths:
         return ""
@@ -5058,7 +5065,7 @@ def offline_preview(document, paths):
         name = html.escape(page.name or f"Page {page.index + 1}", quote=True)
         encoded = base64.b64encode(data).decode("ascii")
         figures.append(
-            f'<figure><figcaption>{page.index + 1}. {name}</figcaption>'
+            f'<figure id="{html.escape(preview_page_key(document, page), quote=True)}"><figcaption>{page.index + 1}. {name}</figcaption>'
             f'<input type="checkbox" class="sr-only" id="zoom-{page.index}" aria-label="Actual size: {name}">'
             f'<label for="zoom-{page.index}"><img alt="{name}" src="data:image/png;base64,{encoded}"></label></figure>'
         )
@@ -5091,17 +5098,14 @@ def preview_html(document, offline_pages=""):
     page_count = len(document.pages)
     page_word = "page" if page_count == 1 else "pages"
     page_items = "".join(
-        f'<li><button type="button" class="page-tab" data-page-index="{page.index}" '
+        f'<li><a class="page-tab" data-page-index="{page.index}" '
+        f'href="#{urllib.parse.quote(preview_page_key(document, page), safe="=")}" '
         f'title="{html.escape(page.name or f"Page {page.index + 1}", quote=True)}" '
-        'aria-controls="diagram-viewer" disabled>'
-        f"{html.escape(page.name or f'Page {page.index + 1}')}</button></li>"
+        f'aria-controls="diagram-viewer">{html.escape(page.name or f"Page {page.index + 1}")}</a></li>'
         for page in document.pages
     )
-    # Rail bounds include 4px gaps and 4px padding on each side.
     page_tabs = (
-        '<nav class="page-tabs" aria-label="Diagram pages" '
-        f'style="--page-count:{page_count};--tabs-min:{page_count * 100 + 4}px;'
-        f'--tabs-max:{page_count * 224 + 4}px">'
+        '<nav class="page-tabs" aria-label="Diagram pages">'
         f"<ol>{page_items}</ol>"
         '<span class="sr-only">Select a page here or use the viewer controls.</span>'
         '</nav>'
@@ -5121,18 +5125,18 @@ def preview_html(document, offline_pages=""):
         "border-bottom:1px solid #dbe2eb}"
         ".product-rail::before{content:'';position:absolute;left:0;top:16px;width:4px;height:38px;"
         "border-radius:0 4px 4px 0;background:#1769e0}"
-        ".identity{display:flex;flex:0 1 420px;min-width:220px;flex-direction:column;gap:2px}"
+        ".identity{display:flex;flex:0 0 auto;min-width:220px;max-width:min(36%,420px);flex-direction:column;gap:2px}"
         ".identity strong{overflow:hidden;color:#1f2937;font-size:16px;font-weight:700;"
         "line-height:1.3;text-overflow:ellipsis;white-space:nowrap}"
         ".preview-mode{color:#64748b;font-size:12px;line-height:1.35}"
-        ".page-tabs{flex:1 1 0;min-width:0;max-width:var(--tabs-max);margin-left:auto;overflow-x:auto;scrollbar-width:thin}"
-        ".page-tabs ol{box-sizing:border-box;display:grid;grid-template-columns:repeat(var(--page-count),minmax(0,1fr));"
-        "gap:4px;width:100%;min-width:var(--tabs-min);list-style:none;margin:0;padding:4px;"
+        ".page-tabs{flex:0 1 auto;min-width:0;margin-left:auto;overflow-x:auto;border-radius:10px;scrollbar-width:thin}"
+        ".page-tabs ol{box-sizing:border-box;display:flex;"
+        "gap:4px;width:max-content;list-style:none;margin:0;padding:4px;"
         "border-radius:10px;background:#f0f3f7}"
-        ".page-tabs li{min-width:0}.page-tab{box-sizing:border-box;width:100%;overflow:hidden;text-overflow:ellipsis;appearance:none;border:0;background:transparent;cursor:pointer;font-family:inherit;display:block;padding:9px 13px;border-radius:7px;color:#4b5563;"
+        ".page-tabs li{flex:none}.page-tab{box-sizing:border-box;min-width:4rem;max-width:min(22rem,calc(100vw - 64px));overflow:hidden;text-overflow:ellipsis;appearance:none;border:0;background:transparent;cursor:pointer;font-family:inherit;display:block;padding:9px 13px;border-radius:7px;color:#4b5563;"
         "font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap}"
         ".page-tab:hover{background:#e5ebf3}.page-tab:focus-visible{outline:3px solid #93c5fd;outline-offset:-3px}"
-        ".page-tab:disabled{cursor:not-allowed;opacity:.6}"
+        ".page-tab{text-decoration:none;text-align:center}"
         ".page-tab.active{background:#fff;color:#1559ba;box-shadow:0 1px 3px rgba(17,31,54,.12)}"
         ".actions{flex-shrink:0;display:flex;align-items:center;margin-left:8px}"
         ".actions button{display:inline-flex;align-items:center;gap:7px;appearance:none;border:0;"
@@ -5158,17 +5162,18 @@ def preview_html(document, offline_pages=""):
         ".sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;"
         "clip:rect(0,0,0,0);white-space:nowrap;border:0}"
         "@media(max-width:900px){.product-rail{flex-wrap:wrap;gap:10px 14px;padding:12px 16px 12px 28px}"
-        ".product-rail::before{left:0;top:15px}.identity{flex:1 1 280px}.actions{margin-left:auto}"
-        ".page-tabs{order:3;flex:1 0 100%;max-width:none;margin-left:0}.page-tabs ol{max-width:var(--tabs-max)}.edit-status{right:16px;max-width:calc(100vw - 32px)}}"
+        ".product-rail::before{left:0;top:15px}.identity{flex:1 1 280px;max-width:none}.actions{margin-left:auto}"
+        ".page-tabs{order:3;flex:1 0 100%;max-width:none;margin-left:0}.edit-status{right:16px;max-width:calc(100vw - 32px)}}"
         "@media(max-width:560px){.identity{min-width:0;flex-basis:calc(100% - 130px)}"
         ".preview-mode{white-space:nowrap}.actions button{padding:9px 11px}.page-tab{padding:8px 11px}}"
         "main{box-sizing:border-box;flex:1;min-height:0;display:flex;flex-direction:column;padding:16px}"
         ".viewer-notice{flex-shrink:0}.diagram-viewer{flex:1;min-height:0;overflow:auto!important;max-width:calc(100% - 2px);margin-inline:auto;border:1px solid transparent;"
         "background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.08)}"
         "main{position:relative}.offline-pages{position:absolute;inset:0;z-index:1;overflow:auto;background:#fff}"
-        ".offline-pages figure{margin:12px}.offline-pages img{display:block;max-width:100%;height:auto}"
-        ".offline-pages label{cursor:zoom-in}.offline-pages input:checked+label{cursor:zoom-out}"
-        ".offline-pages input:checked+label img{max-width:none}.offline-pages input:focus-visible+label img{outline:2px solid #1769e0}"
+        ".offline-pages figure{margin:12px;height:calc(100% - 24px);display:grid;grid-template-rows:auto minmax(0,1fr)}"
+        ".offline-pages figure:has(input:checked){height:auto}.offline-pages figure[hidden]{display:none}.offline-pages img{display:block;max-width:100%;max-height:100%;height:auto;margin-inline:auto}"
+        ".offline-pages label{min-width:0;display:flex;align-items:center;cursor:zoom-in}.offline-pages input:checked+label{display:block;cursor:zoom-out}"
+        ".offline-pages input:checked+label img{max-width:none;max-height:none}.offline-pages input:focus-visible+label img{outline:2px solid #1769e0}"
         ".offline-pages~.viewer-notice{display:none}.offline-pages~.diagram-viewer{visibility:hidden}"
         "</style>\n</head>\n<body>\n"
         f'<header class="product-rail"><div class="identity"><strong title="{source_name}">{display_name}</strong>'
@@ -5258,8 +5263,63 @@ def preview_html(document, offline_pages=""):
         "retry.addEventListener('click',()=>window.location.reload());\n"
         "window.diagramViewerLoadFailed=()=>fail('Could not load the diagram viewer. Check your connection and retry.');\n"
         "timer=setTimeout(()=>fail('The diagram preview is taking too long to load. Check your connection and retry.'),30000);\n"
+        """let activeViewer=null;
+const fallback=document.querySelector('.offline-pages');
+const figures=Array.from(fallback?.querySelectorAll('figure') || []);
+const rail=document.querySelector('.page-tabs');
+function revealActiveTab(){
+  const active=rail.querySelector('[aria-current="page"]');
+  if(!active)return;
+  const tab=active.getBoundingClientRect(), bounds=rail.getBoundingClientRect();
+  if(tab.left<bounds.left+4)rail.scrollLeft+=tab.left-bounds.left-4;
+  else if(tab.right>bounds.right-4)rail.scrollLeft+=tab.right-bounds.right+4;
+}
+function requestedPage(){
+  try{
+    const key=decodeURIComponent(location.hash.slice(1));
+    const index=tabs.findIndex(tab=>decodeURIComponent(tab.hash.slice(1))===key);
+    return Math.max(0,index);
+  }catch{return 0;}
+}
+function selectRequestedPage(){
+  const index=requestedPage();
+  if(!activeViewer || activeViewer.currentPage===index)return;
+  // The official Viewer ignores selection during its resize callback.
+  if(activeViewer.handlingResize)requestAnimationFrame(selectRequestedPage);
+  else activeViewer.selectPage(index);
+}
+function showPage(){
+  const index=requestedPage();
+  tabs.forEach((tab,i)=>{
+    tab.classList.toggle('active',i===index);
+    if(i===index)tab.setAttribute('aria-current','page');
+    else tab.removeAttribute('aria-current');
+    tab.setAttribute('aria-controls',!activeViewer && figures[i]?figures[i].id:container.id);
+  });
+  if(!activeViewer && fallback){
+    figures.forEach((figure,i)=>{figure.hidden=i!==index;});
+    fallback.scrollTo(0,0);
+  }
+  selectRequestedPage();
+  revealActiveTab();
+}
+function navigate(hash){
+  if(location.hash!==hash)history.pushState(null,'',hash);
+  showPage();
+}
+rail.addEventListener('click',event=>{
+  const tab=event.target.closest('.page-tab');
+  if(!tab || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+  event.preventDefault();
+  navigate(tab.hash);
+});
+window.addEventListener('hashchange',showPage);
+window.addEventListener('resize',revealActiveTab);
+showPage();
+"""
         "window.initializeDiagramViewer=()=>{if(started)return;started=true;\n"
-        "try{GraphViewer.createViewerForElement(container,(viewer)=>{\n"
+        "try{const config=JSON.parse(container.dataset.mxgraph);config.page=requestedPage();\n"
+        "container.dataset.mxgraph=JSON.stringify(config);GraphViewer.createViewerForElement(container,(viewer)=>{\n"
         "const tooltipGraph=viewer.graph;tooltipGraph.setTooltips(true);\n"
         "const nativeTooltip=tooltipGraph.getTooltipForCell;\n"
         "tooltipGraph.getTooltipForCell=function(cell){\n"
@@ -5267,37 +5327,32 @@ def preview_html(document, offline_pages=""):
         "const tooltip=nativeTooltip.call(this,current);if(tooltip)return tooltip;}return '';};\n"
         "let fittedPage=null;let fitFrame=null;\n"
         "const fitOverview=()=>{fitFrame=null;if(container.clientWidth<=0||container.clientHeight<=0)return;\n"
-        "const graph=viewer.graph;const previousMax=graph.maxFitScale;graph.maxFitScale=1;\n"
-        "try{container.scrollLeft=0;container.scrollTop=0;graph.fit(16);\n"
+        "const graph=viewer.graph;const previousMax=graph.maxFitScale;\n"
+        "try{graph.maxFitScale=1;graph.fit(16);\n"
         "const bounds=graph.getGraphBounds();const view=graph.view;\n"
         "view.setTranslate(view.translate.x+((container.clientWidth-bounds.width)/2-bounds.x)/view.scale,\n"
         "view.translate.y+((container.clientHeight-bounds.height)/2-bounds.y)/view.scale);\n"
+        "container.scrollTo(0,0);\n"
         "graph.initialViewState={scale:graph.view.scale,translate:graph.view.translate.clone()};\n"
         "}finally{graph.maxFitScale=previousMax;}\n"
         "};\n"
         "const scheduleOverview=()=>{if(fitFrame!==null)cancelAnimationFrame(fitFrame);fitFrame=requestAnimationFrame(fitOverview);};\n"
         "new ResizeObserver(scheduleOverview).observe(container,{box:'border-box'});\n"
-        "const pageNav=document.querySelector('.page-tabs');\n"
-        "const revealActiveTab=()=>{const active=pageNav.querySelector('.page-tab.active');if(!active)return;\n"
-        "const bounds=pageNav.getBoundingClientRect();const tabBounds=active.getBoundingClientRect();\n"
-        "if(tabBounds.left<bounds.left+4){pageNav.scrollLeft+=tabBounds.left-bounds.left-4;}\n"
-        "else if(tabBounds.right>bounds.right-4){pageNav.scrollLeft+=tabBounds.right-bounds.right+4;}\n"
-        "};\n"
-        "const syncPage=()=>{if(fittedPage!==viewer.currentPage){fittedPage=viewer.currentPage;scheduleOverview();}\n"
-        "tabs.forEach((tab)=>{\n"
-        "const active=Number(tab.dataset.pageIndex)===viewer.currentPage;\n"
-        "tab.classList.toggle('active',active);\n"
-        "if(active){tab.setAttribute('aria-current','page');}else{tab.removeAttribute('aria-current');}\n"
-        "});revealActiveTab();};\n"
-        "window.addEventListener('resize',revealActiveTab);\n"
-        "tabs.forEach((tab)=>{tab.disabled=false;tab.addEventListener('click',()=>{\n"
-        "const index=Number(tab.dataset.pageIndex);\n"
-        "if(index!==viewer.currentPage){viewer.selectPage(index);}\n"
-        "});});\n"
-        "viewer.addListener('graphChanged',syncPage);syncPage();\n"
-        "document.querySelector('.offline-pages')?.remove();scheduleOverview();\n"
+        """activeViewer=viewer;
+showPage();
+fittedPage=viewer.currentPage;
+viewer.addListener('graphChanged',()=>{
+  const index=viewer.currentPage;
+  if(index===fittedPage || !tabs[index])return;
+  fittedPage=index;
+  if(index!==requestedPage())navigate(tabs[index].hash);
+  scheduleOverview();
+});
+fallback?.remove();
+scheduleOverview();
+"""
         "ready=true;clearTimeout(timer);notice.hidden=true;retry.hidden=true;\n"
-        "});}catch(error){tabs.forEach((tab)=>{tab.disabled=true;});\n"
+        "});}catch(error){activeViewer=null;showPage();\n"
         "fail('Could not initialize the diagram preview. Retry, or open the native file in Draw.io.');}\n"
         "};})();\n"
         "</script>\n"
