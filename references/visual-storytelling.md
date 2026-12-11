@@ -49,7 +49,7 @@ When adapting any starter, preserve its familiar identity before adding action c
 | Decision | Diamond and branch semantics | Short condition and labeled exits |
 | Notification | Actual channel, such as phone and message | Arrival or supported read state; not proof of physical delivery |
 
-Keep in-graphic notes minimal: retain only a necessary identifier, short action, state or disambiguating role. Avoid repeating the caption inside the object. Put longer qualifications outside the scene; retain exact guards and guarantees where necessary. Do not add action/status marks to a static object without evidence. Queue layouts, workers and vectors have no single universal pictogram: preserve the appropriate familiar structure rather than claiming one icon is mandatory. Compare the adapted scene against its starter at normal reading size; reject changes that weaken recognition or introduce a plausible wrong interpretation.
+Keep the object name and a short explanation together when they help the reader. A phrase or a sentence is often enough. For example, draw the saved ticket and its outgoing notification, then place “Notify the user only after the save succeeds” beside the arrow. This clarifies timing. Omit repeated labels and preserve exact guards and guarantees. Do not add action/status marks to a static object without evidence. Queue layouts, workers and vectors have no single universal pictogram: preserve the appropriate familiar structure rather than claiming one icon is mandatory. Compare the adapted scene against its starter at normal reading size; reject changes that weaken recognition or introduce a plausible wrong interpretation.
 
 ### Check the action, not just the icon
 
@@ -67,13 +67,21 @@ Weak: a folded-corner shape listing “instructions, tools, history”; another 
 
 Better: show a rules sheet and ordered user/tool message strips as one input bundle; pair a concrete call `c7: read file` with `c7: source…`; visibly append that result strip to the same bundle, then connect the enriched bundle to the next model invocation. Preserve identity and order; short labels identify the parts. Do not invent hidden reasoning or turn the model entity into a decision diamond. Use a diamond for an actual condition such as “Tool call?” with distinct exits. This illustrates composition, not a mandatory Agent architecture template.
 
-### Check a representative construction before multiplying it
+### Verify the rendered change
 
-For multi-page work or an unfamiliar visual vocabulary, first compose and officially render a small representative portion: a main object, its meaningful change/handoff, and the hardest abstract concept. Select the hardest relationship on each distinct explanatory view, not merely the easiest recognizable object. Use final labels, including the longest shape-bound label. For a feedback architecture, preview how an input changes and feeds the next invocation; a standalone icon or successful UI before/after does not validate that architecture. Record why this sample covers the page's main representation risk. This is an internal authoring checkpoint, not an extra user approval or deliverable. On a small familiar single page, the first full-page render can serve this purpose.
+In an internal working directory, use both commands on the same native snapshot. For a small flow, run them after the first complete draft. For a repeated design, test a representative segment before expanding it, then verify all finished pages.
 
-Cover names and explanatory prose temporarily to check object recognition. Then restore concise labels and state who acts, what changes and what is transferred; check the likely alternative reading as well as precision. If only “some screen”, “some document” or “some card” remains, the shell explains too little: change its contents or choose a better model before replicating it across pages. If a concept genuinely needs text, keep the text and its local rationale. Do not use a percentage of icons, cell counts, text length or a blanket ban on rectangles as a proxy for semantic quality.
+```bash
+python3 -I -B <skill-root>/scripts/drawio_file.py check-layout working.drawio --verbose
+python3 -I -B <skill-root>/scripts/drawio_file.py preview working.drawio --visual-review --output meaning-review.html
+```
 
-This checkpoint does not replace final inspection of every page and branch. Repeated components can share a construction, but each instance must contain the correct domain information; reuse must not turn distinct stages into identical prose panels.
+- **Find weak links.** Start with `result.possibleTextOnlyPageIndexes` (zero-based) and inspect `result.qaPlan.pages[].visualReview`. `text_only_risk` flags a view whose candidate nodes look like labels or caption shells. Inspect the main path before continuing. `inspect_pairs` points to possible local gaps within a mixed page. Locate the named endpoints and edge, then check the surrounding objects. `inspect_render` still needs visual review. Node and edge lists are bounded samples. These structural hints cannot recognize meaning, infer intent, or grade a diagram. Controls, reference tables and formal notation can be justified in place. Never add a shape just to silence a hint.
+- **Look first.** Open the QA HTML in a compatible browser with the official Viewer loaded. It starts with SVG labels hidden. At the intended reading size, identify the thing moving and the visible change in contents, count, position, ownership or state. Compare nearby stages and failure branches. If only equivalent shells, decorations or generic screenshots remain, replace their interiors or draw a small before/after using the same item. A single icon beside the title cannot compensate for a diagram of prose cards.
+- **Restore and trace.** Select **QA · Show labels**. Confirm that short explanations are readable and stay beside the relevant action in the final PNG and HTML. A rule that becomes clear once its caption returns is a valid use of text. Trace the item through the real arrows and name a plausible wrong reading that the visual rules out. Verify actual values, guards, owner, direction and important alternatives. For example, a completed file alongside an empty checkpoint slot must distinguish “work finished but save failed” from “work never ran”. When exact labels carry meaning, hide the explanation alone and keep the IDs or table values for this second check.
+- **Decide per view.** In the existing task-local acceptance record, note the rendered change and any text-only exception with its reason. Example: “Page 2: one source sheet becomes three separate excerpts. The error path preserves the original sheet for review. Exact retry limit stays on the arrow.” A generic “visuals passed” gives no evidence. Redraw failed explanatory segments, then recheck the affected pages. Missing visual evidence stays pending. Use the correction and delivery rules in [layout-authoring](layout-authoring.md#correction-budget).
+
+The QA flag changes only the temporary Viewer shell. Check that labels actually disappear and return. If that surface is unavailable, cover captions on the official render and inspect both views. Never use the masked view for export. Produce normal PNGs and the separate delivery preview without the flag.
 
 ## Draw simply, but preserve recognition
 
@@ -192,7 +200,26 @@ The bundled files below contain only native Draw.io cells. These 12 starters are
 
 Match the starter's contents to the actual subject. A storage cylinder may show record rows, but object storage should show the relevant files/objects and its exact name; do not merge database and object-store identity into a generic “DB / S3” label. The chunks starter shows a split transformation: for an already-split collection, reuse only its output pieces. Numeric vectors and tables legitimately need values/fields; use aligned dimensions and separators rather than replacing them with decorative icons. A rack is a service/processing symbol, not proof of physical servers or replica counts. See the [storage, splitting and vectors comparison](../examples/data-component-comparison.drawio) and [official render](../docs/images/data-component-comparison.png).
 
-To reuse a starter:
+### Copy native parts into a new diagram
+
+For a new XML composition, the standard-library [native_components.py](../scripts/native_components.py) helper copies an editable starter, rewrites IDs and parent references, and keeps child geometry. Use it from a task-local Python generator with a native `<root>` containing layer `1`. Inspect the selected XML for field IDs and sizes. Keep the returned cells available to change the graphic itself.
+
+```python
+import sys
+sys.path.insert(0, "/absolute/path/to/drawio-visuals-skill/scripts")
+from native_components import add_component
+
+# An illustrative report is uploaded. Only its reference travels in the message.
+add_component(root, "browser", "upload", 30, 40, caption="Upload report",
+              labels={"type": "PDF"})
+message = add_component(root, "message", "event", 350, 40,
+                        caption="Send reference", labels={"payload": "file_id = R7"})
+message["create"].set("visible", "0")  # Sending alone does not establish creation here.
+```
+
+Connect the groups by their instance IDs according to the actual topology. Use `parent=` for a lane or nested scene. Labels take plain text. Replace remaining illustrative values, resize parts for actual labels and adapt unsupported cues, including intake arrows. The helper drops instructional tooltips. A new instance is a starting object, so change its visible contents to explain the next state. For an existing source, insert native cells via the patch workflow.
+
+To reuse a starter manually:
 
 1. Read the native XML and select `component` **and every descendant by parent links**, including wrapped cells. Do not copy the entire page as a picture.
 2. Create a collision-free ID mapping for **all** selected cells, not only IDs beginning with the root's name. Rewrite wrapper/cell IDs, internal parents, and any internal edge endpoints. Attach the semantic root to the destination layer/lane.

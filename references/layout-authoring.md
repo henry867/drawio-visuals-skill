@@ -188,7 +188,7 @@ Record visual acceptance with this task-local template; do not create a permanen
 | working-01 | Main | fullPage | composition and page boundary | — | pass/fail | working-02 or — |
 | working-01 | Main | riskRegion | `EDGE_LABEL_DENSITY_RISK` | edge-a, edge-b | pass/fail | working-02 or — |
 
-For explanatory pages, extend the same record with the actual **visual evidence**: concept/state → rendered object, contents or change observed → pass/needs revision/necessary text (with reason). Cover every main concept, including failure/recovery and companion pages; grouping repeated instances is fine, but “icons used” or “all six screenshots reviewed” is not evidence of meaning. Keep this record task-local and concise.
+For explanatory pages, run the [masked and labeled comparison](visual-storytelling.md#verify-the-rendered-change) and extend the same record with the actual **visual evidence**: concept/state → rendered object, contents or change observed → pass/needs revision/text-only exception (with reason). Short captions that explain a visible object or action belong in a pass. Cover every main concept, including failure/recovery and companion pages; grouping repeated instances is fine, but “icons used” or “all six screenshots reviewed” is not evidence of meaning. Keep this record task-local and concise.
 
 Track three independent acceptance dimensions:
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "Drawio Visuals Skill"
   short_description: "Create visual Draw.io flows with editable objects"
-  default_prompt: "Use $drawio-visuals-skill to create or edit a native Draw.io diagram: choose the appropriate form, default new explanatory flows to concrete editable objects and visible changes, consulting bundled native starters to reuse, adapt, or reference when generating new objects instead of text-only rectangles, preserve requested notation and existing edit scope, and verify topology, layout and official renders before delivering PNGs and offline HTML."
+  default_prompt: "Use $drawio-visuals-skill to show the key change with editable objects and concise explanations, verify both masked and labeled views, and deliver page images and offline HTML."

@@ -746,6 +746,106 @@ def compact_rectangle(rectangle):
     }
 
 
+def visual_review(cell_map, ancestor_map, rectangles):
+    """Find linked caption shells. A miss still needs a rendered meaning check."""
+    hidden = {key for key, item in cell_map.items() if item.cell.get("visible") == "0"}
+    collapsed = {key for key, item in cell_map.items() if item.cell.get("collapsed") == "1"}
+    hidden_parents = hidden | collapsed
+    visible = {
+        key for key in cell_map
+        if key not in hidden and not hidden_parents.intersection(ancestor_map[key])
+    }
+    children = {}
+    edges = []
+    for key, item in cell_map.items():
+        if key not in visible:
+            continue
+        cell = item.cell
+        if cell.get("edge") == "1":
+            source, target = cell.get("source"), cell.get("target")
+            if source in visible and target in visible:
+                edges.append((key, source, target))
+        elif cell.get("vertex") == "1":
+            children.setdefault(cell.get("parent"), []).append(key)
+
+    def label_shell(key):
+        # Unknown stencils, formal nodes and control symbols need visual interpretation.
+        cell = cell_map[key].cell
+        style = native_style(cell)
+        if visual_container_kind(cell_map[key]) or any(
+            style.get(name) == "1" for name in ("ellipse", "rhombus", "triangle", "hexagon")
+        ):
+            return False
+        return style.get("shape", "rectangle") in {
+            "rectangle", "rect", "label", "text", "note", "document", "folder",
+            "cylinder", "cylinder3", "process", "mxgraph.flowchart.process",
+        }
+
+    def looks_like_caption(key):
+        if not label_shell(key):
+            return False
+        pending = [key]
+        has_text = False
+        has_frame = False
+        while pending:
+            current = pending.pop()
+            pending.extend(children.get(current, ()))
+            item = cell_map[current]
+            style = native_style(item.cell)
+            if style.get("opacity") == "0":
+                continue
+            if logical_label(item).strip():
+                has_text = True
+            if current == key or style.get("text") == "1" or style.get("group") == "1":
+                continue
+            bounds = rectangles.get(current)
+            if bounds and (
+                min(bounds["width"], bounds["height"]) <= 4
+                or max(bounds["width"], bounds["height"]) <= 36
+            ):
+                continue  # A rule or small badge alone does not explain an operation.
+            if not label_shell(current):
+                return False
+            if logical_label(item).strip():
+                continue
+            # One surrounding frame is common in groups of title + body text.
+            if has_frame:
+                return False
+            has_frame = True
+        return has_text
+
+    endpoints = {end for _, source, target in edges for end in (source, target)}
+    if not endpoints:
+        # Free-standing connectors have no endpoints. Inspect layer-level panels
+        # without inferring connectivity from their positions.
+        endpoints = {
+            key for key in visible
+            if cell_map[key].cell.get("vertex") == "1"
+            and cell_map[key].cell.get("parent") not in rectangles
+            and native_style(cell_map[key].cell).get("text") != "1"
+        }
+    captions = {key for key in endpoints if looks_like_caption(key)}
+    pairs = [
+        {"edge": edge, "source": source, "target": target}
+        for edge, source, target in edges
+        if source in captions and target in captions
+    ]
+    # The decision may separate two caption-only steps with no direct link.
+    candidates = {key for key in endpoints if label_shell(key)}
+    risk = "inspect_render"
+    if len(captions) >= 2 and captions == candidates:
+        risk = "text_only_risk"
+    elif pairs:
+        risk = "inspect_pairs"
+    return {
+        "finding": risk,
+        "possibleTextOnlyNodes": sorted(captions)[:12],
+        "nodeCount": len(captions),
+        "pairCount": len(pairs),
+        "examples": pairs[:6],
+    }
+
+
 def layout_page(page, expect_single_page=False):
     """Report geometric collisions without choosing or changing a layout."""
     cell_map = logical_cell_map(page)
@@ -2795,6 +2895,7 @@ def layout_page(page, expect_single_page=False):
             "omittedHighPriorityCount": omitted_high_priority_count,
         },
         "qaPlan": {
+            "visualReview": visual_review(cell_map, ancestor_map, rectangles),
             "reviewTargets": review_targets,
             "totalRiskRegionCount": len(merged_risks),
             "selectedRiskRegionCount": len(selected_risks),
@@ -2860,6 +2961,15 @@ def check_layout_command(args):
         action = "Rendered visual QA is required for renderer-dependent routes or labels."
     else:
         action = "Static checks are clear; render once before claiming final visual quality."
+    review_pages = [
+        result["page"]["index"] for result in page_results
+        if result["qaPlan"]["visualReview"]["finding"] != "inspect_render"
+    ]
+    if review_pages and not args.only_collisions:
+        action += (
+            " Possible text-only flow. Inspect qaPlan.pages[].visualReview and run preview "
+            "--visual-review. For explanatory flows, draw the changing object before delivery."
+        )
     if args.verbose:
         output_pages = page_results
         output_warnings = warnings
@@ -2916,6 +3026,7 @@ def check_layout_command(args):
         "result": {
             "status": status,
             "collisionCount": len(collisions),
+            "possibleTextOnlyPageIndexes": review_pages,
             "coverage": coverage,
             "renderRequired": bool(warnings),
             "visualQaRecommended": True,
@@ -2923,6 +3034,7 @@ def check_layout_command(args):
                 "pages": [
                     {
                         "page": page_result["page"],
+                        "visualReview": page_result["qaPlan"]["visualReview"],
                         "reviewTargets": page_result["qaPlan"]["reviewTargets"],
                         "totalRiskRegionCount": page_result["qaPlan"]["totalRiskRegionCount"],
                         "selectedRiskRegionCount": page_result["qaPlan"]["selectedRiskRegionCount"],
@@ -2935,6 +3047,7 @@ def check_layout_command(args):
                 else [
                     {
                         "page": page_result["page"],
+                        "visualReview": page_result["qaPlan"]["visualReview"],
                         "fullPageCount": 1,
                         "riskRegionCount": page_result["analysis"]["riskRegionCount"],
                         "totalRiskRegionCount": page_result["qaPlan"]["totalRiskRegionCount"],
@@ -5072,7 +5185,7 @@ def offline_preview(document, paths):
     return '<section class="offline-pages" aria-label="Diagram preview">' + "".join(figures) + "</section>"
 
 
-def preview_html(document, offline_pages=""):
+def preview_html(document, offline_pages="", *, visual_review=False):
     source_xml = document.source_bytes.decode("utf-8-sig")
     viewer_config = {
         "highlight": "#0000ff",
@@ -5097,6 +5210,16 @@ def preview_html(document, offline_pages=""):
     editor_origin_json = json.dumps(DRAWIO_WEB_ORIGIN)
     page_count = len(document.pages)
     page_word = "page" if page_count == 1 else "pages"
+    preview_mode = f"Read-only companion preview · {page_count} {page_word}"
+    review_css = ""
+    if visual_review:
+        preview_mode = (
+            '<label><input type="checkbox" id="show-labels"> QA · Show labels</label>'
+        )
+        review_css = (
+            "body:has(#show-labels:not(:checked)) #diagram-viewer svg :is(text,foreignObject)"
+            "{visibility:hidden!important}"
+        )
     page_items = "".join(
         f'<li><a class="page-tab" data-page-index="{page.index}" '
         f'href="#{urllib.parse.quote(preview_page_key(document, page), safe="=")}" '
@@ -5192,9 +5315,10 @@ def preview_html(document, offline_pages=""):
         ".offline-pages label{min-width:0;display:flex;align-items:center;cursor:zoom-in}.offline-pages input:checked+label{display:block;cursor:zoom-out}"
         ".offline-pages input:checked+label img{max-width:none;max-height:none}.offline-pages input:focus-visible+label img{outline:2px solid #1769e0}"
         ".offline-pages~.viewer-notice{display:none}.offline-pages~.diagram-viewer{visibility:hidden}"
+        f"{review_css}"
         "</style>\n</head>\n<body>\n"
         f'<header class="product-rail"><div class="identity"><strong title="{source_name}">{display_name}</strong>'
-        f'<span class="preview-mode">Read-only companion preview · {page_count} {page_word}</span></div>'
+        f'<span class="preview-mode">{preview_mode}</span></div>'
         f'{page_tabs}'
         '<div class="actions"><button id="edit-diagram" type="button"><span>Edit a copy</span>'
         '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h7v7M13 3 5 11"/>'
@@ -5407,7 +5531,7 @@ def preview_command(args):
     document = load_document(args.input)
     output_path = ensure_output_path(document.path, document.path, args.output)
     offline_pages = offline_preview(document, args.fallback_png)
-    output_data = preview_html(document, offline_pages)
+    output_data = preview_html(document, offline_pages, visual_review=args.visual_review)
     safe_commit(
         document,
         document.path,
@@ -5422,6 +5546,7 @@ def preview_command(args):
         "revision": document.revision,
         "result": {
             "previewRevision": revision_for(output_data),
+            "visualReview": args.visual_review,
             "networkRequired": not bool(offline_pages),
             "offlinePages": len(args.fallback_png),
             "viewer": "https://viewer.diagrams.net/js/viewer-static.min.js",
@@ -5570,8 +5695,15 @@ def build_parser():
     )
     preview_parser.add_argument("input")
     preview_parser.add_argument("--output", required=True)
-    preview_parser.add_argument("--fallback-png", action="append", default=[],
-                                help="Embed one official page render per page, in source order, for offline viewing.")
+    preview_mode = preview_parser.add_mutually_exclusive_group()
+    preview_mode.add_argument(
+        "--fallback-png", action="append", default=[],
+        help="Embed one official page render per page, in source order, for offline viewing.",
+    )
+    preview_mode.add_argument(
+        "--visual-review", action="store_true",
+        help="Internal QA only. Start with Viewer labels hidden and enable a toggle for comparison.",
+    )
     preview_parser.set_defaults(handler=preview_command)
 
     page_parser = subparsers.add_parser("page", help="Safely add, rename, or delete a page.")
